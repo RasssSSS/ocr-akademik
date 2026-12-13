@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AkademikScan — OCR Dokumen Akademik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="ambient a1"></div><div class="ambient a2"></div>
+<main class="shell">
+  <nav class="topbar"><a class="brand" href="/"><span class="brand-mark">A</span><span>Akademik<span class="brand-light">Scan</span></span></a><span class="top-label"><i></i> DOCUMENT INTELLIGENCE</span></nav>
+  <header class="hero"><div class="eyebrow"><span></span> DIGITALISASI DOKUMEN AKADEMIK</div><h1>Dokumen fisik,<br><span>menjadi data digital.</span></h1><p>Unggah foto atau PDF dokumen akademik. Bersihkan citra, kenali teks, edit hasilnya, cari informasi, dan ekspor ke format yang kamu butuhkan.</p></header>
+
+  <section class="workspace">
+    <article class="panel">
+      <div class="section-heading"><div><p class="step">LANGKAH 01</p><h2>Input dokumen</h2></div><span class="tag">MAKS. 25 MB</span></div>
+      <form id="ocrForm">
+        <label class="dropzone" id="dropzone" for="document"><input id="document" name="document" type="file" accept=".png,.jpg,.jpeg,.bmp,.tif,.tiff,.pdf,image/*,application/pdf" hidden>
+          <div class="upload-icon">↥</div><strong id="dropTitle">Pilih gambar atau PDF</strong><span id="dropSubtitle">Klik untuk memilih atau tarik file ke sini</span><small>JPG · PNG · TIFF · PDF (maks. 20 halaman)</small>
+        </label>
+        <div class="preview-wrap" id="previewWrap" hidden><img id="preview" alt="Pratinjau dokumen"><div class="preview-info"><strong id="fileName"></strong><span id="fileSize"></span></div><button type="button" id="removeFile" class="remove">×</button></div>
+        <div class="field-row"><label for="language">Bahasa dokumen</label><select id="language" name="language"><option value="ind+eng">Indonesia + Inggris</option><option value="ind">Indonesia</option><option value="eng">Inggris</option></select></div>
+        <div class="options">
+          <div class="options-title">PRA-PEMROSESAN CITRA <span>OpenCV</span></div>
+          <label><input type="checkbox" name="contrast" checked> Tingkatkan kontras</label>
+          <label><input type="checkbox" name="denoise" checked> Kurangi noise</label>
+          <label><input type="checkbox" name="deskew" checked> Luruskan dokumen miring</label>
+          <label><input type="checkbox" name="threshold" checked> Binarisasi adaptif</label>
+        </div>
+        <button class="primary-btn" id="submitBtn" type="submit"><span>✦</span><span id="buttonText">Mulai ekstraksi teks</span><b>→</b></button>
+        <p class="privacy-note">◆ File diproses sementara dan tidak disimpan ke database.</p>
+      </form>
+      <div class="error-box" id="errorBox" role="alert" hidden></div>
+    </article>
+
+    <article class="panel result-panel">
+      <div class="section-heading"><div><p class="step">LANGKAH 02</p><h2>Hasil ekstraksi</h2></div><span class="tag" id="resultTag">MENUNGGU FILE</span></div>
+      <div class="placeholder" id="placeholder"><div class="paper-art"><span></span><span></span><span></span><b></b><span></span></div><strong>Hasil teks akan muncul di sini</strong><p>Unggah dokumen untuk memulai proses pengenalan karakter.</p></div>
+      <div id="resultContent" hidden>
+        <div class="result-meta"><span id="resultFile"></span><span id="resultStats"></span></div>
+        <div class="search-row"><input id="searchInput" type="search" placeholder="Cari kata dalam hasil OCR..."><button id="findBtn" type="button">Cari berikutnya</button></div>
+        <textarea id="resultText" spellcheck="false" placeholder="Teks hasil OCR dapat diedit di sini..."></textarea>
+        <div class="field-card"><div class="field-head"><strong>Ekstraksi field sederhana</strong><span>REGEX</span></div><div class="field-grid">
+          <label>NIM<input id="fieldNIM" placeholder="Tidak ditemukan"></label><label>Nama<input id="fieldNama" placeholder="Tidak ditemukan"></label>
+          <label>IPK<input id="fieldIPK" placeholder="Tidak ditemukan"></label><label>Tanggal<input id="fieldTanggal" placeholder="Tidak ditemukan"></label>
+        </div><small>Field diambil berdasarkan pola teks. Periksa dan koreksi hasil secara manual.</small></div>
+        <div class="export-row"><button class="secondary-btn" id="copyBtn">▢ Salin</button><select id="exportFormat"><option value="txt">TXT</option><option value="docx">DOCX</option><option value="pdf">PDF</option><option value="csv">CSV</option><option value="json">JSON</option></select><button class="download-btn" id="downloadBtn">↓ Ekspor</button></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="feature-strip">
+    <div><i>⌕</i><span><strong>Image enhancement</strong><small>Kontras, noise, deskew, threshold</small></span></div>
+    <div><i>▤</i><span><strong>Image & PDF OCR</strong><small>Ekstraksi per halaman PDF</small></span></div>
+    <div><i>↧</i><span><strong>Multi-format export</strong><small>TXT, DOCX, PDF, CSV, JSON</small></span></div>
+  </section>
+  <footer><span>AKADEMIKSCAN <b>•</b> PROYEK COMPUTER VISION</span><span>OpenCV · Tesseract OCR · Flask</span></footer>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
