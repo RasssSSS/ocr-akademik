@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2
 import fitz  # PyMuPDF: render PDF pages to images
 import numpy as np
-import pytesseract
+import requests
 from PIL import Image, UnidentifiedImageError
 from flask import Flask, jsonify, render_template, request, send_file
 from docx import Document
@@ -22,11 +22,6 @@ app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 ALLOWED_IMAGES = {"png", "jpg", "jpeg", "bmp", "tif", "tiff"}
 ALLOWED_EXTENSIONS = ALLOWED_IMAGES | {"pdf"}
 LANGUAGES = {"ind", "eng", "ind+eng"}
-
-# Jika Tesseract tidak terdeteksi otomatis di Windows, atur TESSERACT_CMD.
-if os.environ.get("TESSERACT_CMD"):
-    pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
-
 
 def preprocess_image(image_bytes, options):
     """Prapemrosesan: grayscale, peningkatan kontras, denoise,
@@ -124,6 +119,35 @@ def clean_ocr_text(text):
             blank = False
     return "\n".join(cleaned).strip()
 
+def ocr_space(image, language="eng"):
+    """Kirim gambar hasil pra-pemrosesan OpenCV ke API OCR.space."""
+    api_key = os.environ.get("OCR_SPACE_API_KEY")
+    if not api_key:
+        raise RuntimeError("OCR_SPACE_API_KEY belum diatur di Environment Variables.")
+
+    # Paket gratis OCR.space membatasi file maksimal sekitar 1 MB.
+    for _ in range(6):
+        ok, buf = cv2.imencode(".png", image)
+        if len(buf) <= 1_000_000:
+            break
+        image = cv2.resize(image, None, fx=0.8, fy=0.8,
+                           interpolation=cv2.INTER_AREA)
+
+    resp = requests.post(
+        "https://api.ocr.space/parse/image",
+        files={"file": ("page.png", io.BytesIO(buf.tobytes()), "image/png")},
+        data={"language": language, "OCREngine": 2, "scale": "true"},
+        headers={"apikey": api_key},
+        timeout=60,
+    )
+    resp.raise_for_status()
+    result = resp.json()
+    if result.get("IsErroredOnProcessing"):
+        msg = result.get("ErrorMessage")
+        if isinstance(msg, list):
+            msg = "; ".join(msg)
+        raise RuntimeError(msg or "OCR.space gagal memproses gambar.")
+    return "\n".join(p.get("ParsedText", "") for p in result.get("ParsedResults", []))
 
 def extract_fields(text):
     """Ekstraksi pola sederhana; hasil perlu diverifikasi pengguna."""
@@ -181,9 +205,7 @@ def perform_ocr():
         page_results = []
         for number, page_bytes in enumerate(pages, start=1):
             processed = preprocess_image(page_bytes, options)
-            text = pytesseract.image_to_string(
-                processed, lang=language, config="--oem 3 --psm 6"
-            )
+            text = ocr_space(processed, "eng" "ind")
             page_results.append({"page": number, "text": clean_ocr_text(text)})
 
         combined = "\n\n".join(
@@ -206,10 +228,8 @@ def perform_ocr():
         return jsonify({"error": "File bukan gambar/PDF valid atau file rusak."}), 400
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
-    except pytesseract.TesseractNotFoundError:
-        return jsonify({"error": "Tesseract OCR belum terpasang/terdeteksi. Lihat README.md."}), 500
-    except pytesseract.TesseractError as exc:
-        return jsonify({"error": "Tesseract gagal. Periksa data bahasa. Detail: " + str(exc)}), 500
+    except requests.RequestException as exc:
+        return jsonify({"error": "Gagal menghubungi layanan OCR: " + str(exc)}), 502
     except Exception as exc:
         app.logger.exception("OCR error")
         return jsonify({"error": "Terjadi kesalahan saat OCR: " + str(exc)}), 500
