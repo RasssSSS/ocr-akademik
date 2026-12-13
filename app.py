@@ -136,7 +136,7 @@ def ocr_space(image, language="eng"):
     resp = requests.post(
         "https://api.ocr.space/parse/image",
         files={"file": ("page.png", io.BytesIO(buf.tobytes()), "image/png")},
-        data={"language": language, "OCREngine": 2, "scale": "true"},
+        data={"language": "eng", "OCREngine": 2, "scale": "true", "isTable": "true"},
         headers={"apikey": api_key},
         timeout=60,
     )
@@ -152,10 +152,10 @@ def ocr_space(image, language="eng"):
 def extract_fields(text):
     """Ekstraksi pola sederhana; hasil perlu diverifikasi pengguna."""
     patterns = {
-        "NIM": r"(?im)\b(?:NIM|N\.I\.M)\s*[:\-]?\s*([A-Z0-9./-]{5,})",
-        "Nama": r"(?im)\bNama\s*[:\-]?\s*([A-Z][A-Z .,'-]{2,})",
-        "IPK": r"(?im)\bIPK\s*[:\-]?\s*([0-4](?:[.,]\d{1,2})?)",
-        "Tanggal": r"(?im)\b(?:Tanggal|Tgl)\s*[:\-]?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})"
+        "NIM": r"(?im)\b(?:NIM|N\.I\.M)[ \t]*[:\-]?\s*([A-Z0-9./-]{5,})",
+        "Nama": r"(?im)\bNama[ \t]*[:\-]?[ \t]*([A-Z][A-Z .,'-]{2,})",
+        "IPK": r"(?im)\bIPK[ \t]*[:\-]?[ \t]*([0-4](?:[.,]\d{1,2})?)",
+        "Tanggal": r"(?im)\b(?:Tanggal|Tgl)[ \t]*[:\-]?[ \t]*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})"
     }
     result = {}
     for label, pattern in patterns.items():
