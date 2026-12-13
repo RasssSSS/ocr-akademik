@@ -125,9 +125,13 @@ def ocr_space(image, language="eng"):
     if not api_key:
         raise RuntimeError("OCR_SPACE_API_KEY belum diatur di Environment Variables.")
 
-    # Paket gratis OCR.space membatasi file maksimal sekitar 1 MB.
-    for _ in range(6):
-        ok, buf = cv2.imencode(".png", image)
+    # Paket gratis OCR.space membatasi file sekitar 1 MB.
+    # Kompres JPEG dulu; perkecil resolusi hanya kalau masih terlalu besar.
+    for _ in range(4):
+        for quality in (90, 80, 70, 60):
+            ok, buf = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, quality])
+            if len(buf) <= 1_000_000:
+                break
         if len(buf) <= 1_000_000:
             break
         image = cv2.resize(image, None, fx=0.8, fy=0.8,
@@ -135,7 +139,7 @@ def ocr_space(image, language="eng"):
 
     resp = requests.post(
         "https://api.ocr.space/parse/image",
-        files={"file": ("page.png", io.BytesIO(buf.tobytes()), "image/png")},
+        files={"file": ("page.jpg", io.BytesIO(buf.tobytes()), "image/jpeg")},
         data={"language": "eng", "OCREngine": 2, "scale": "true", "isTable": "true"},
         headers={"apikey": api_key},
         timeout=60,
@@ -201,12 +205,25 @@ def perform_ocr():
 
     try:
         extension = filename.rsplit(".", 1)[1].lower()
-        pages = pdf_to_images(raw) if extension == "pdf" else [raw]
         page_results = []
-        for number, page_bytes in enumerate(pages, start=1):
-            processed = preprocess_image(page_bytes, options)
+        if extension == "pdf":
+            doc = fitz.open(stream=raw, filetype="pdf")
+            if doc.page_count > 20:
+                doc.close()
+                raise ValueError(f"PDF memiliki {doc.page_count} halaman. Batas saat ini 20 halaman.")
+            for number, page in enumerate(doc, start=1):
+                text = page.get_text("text").strip()
+                if len(text) < 30:
+                    # PDF hasil scan (tidak ada teks asli): pakai OCR
+                    pix = page.get_pixmap(matrix=fitz.Matrix(3, 3), alpha=False)
+                    processed = preprocess_image(pix.tobytes("png"), options)
+                    text = ocr_space(processed, "eng")
+                page_results.append({"page": number, "text": clean_ocr_text(text)})
+            doc.close()
+        else:
+            processed = preprocess_image(raw, options)
             text = ocr_space(processed, "eng")
-            page_results.append({"page": number, "text": clean_ocr_text(text)})
+            page_results.append({"page": 1, "text": clean_ocr_text(text)})
 
         combined = "\n\n".join(
             f"--- HALAMAN {item['page']} ---\n{item['text']}"
