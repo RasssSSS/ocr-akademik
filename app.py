@@ -155,18 +155,28 @@ def ocr_space(image, language="eng"):
 
 def extract_fields(text):
     """Ekstraksi pola sederhana; hasil perlu diverifikasi pengguna."""
+    # Gabungkan pola "label / : / nilai" (teks asli PDF) menjadi satu baris
+    text = re.sub(r"[ \t]*\n[ \t]*:[ \t]*\n?[ \t]*", " : ", text)
+
     patterns = {
-        "NIM": r"(?im)\b(?:NIM|N\.I\.M)[ \t]*[:\-]?\s*([A-Z0-9./-]{5,})",
-        "Nama": r"(?im)\bNama[ \t]*[:\-]?[ \t]*([A-Z][A-Z .,'-]{2,})",
-        "IPK": r"(?im)\bIPK[ \t]*[:\-]?[ \t]*([0-4](?:[.,]\d{1,2})?)",
-        "Tanggal": r"(?im)\b(?:Tanggal|Tgl)[ \t]*[:\-]?[ \t]*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})"
+        "NIM": [r"(?im)\b(?:NIM|N\.I\.M)[ \t]*[:\-]?[ \t]*(\d[A-Z0-9./-]{4,})"],
+        "Nama": [r"(?im)\bNama[ \t]*[:\-]?[ \t]*([A-Z][A-Z .,'-]{2,})"],
+        "IPK": [r"(?im)\bIPK[ \t]*[:\-]?[ \t]*([0-4](?:[.,]\d{1,2})?)"],
+        "Tanggal": [
+            r"(?im)\b(?:Tanggal|Tgl)[ \t]*[:\-]?[ \t]*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
+            r"(?im)\b(\d{1,2}\s+(?:Januari|Februari|Maret|April|Mei|Juni|Juli|Agustus|September|Oktober|November|Desember)\s+\d{4})",
+        ],
     }
     result = {}
-    for label, pattern in patterns.items():
-        match = re.search(pattern, text)
-        result[label] = match.group(1).strip() if match else ""
+    for label, options in patterns.items():
+        value = ""
+        for pattern in options:
+            match = re.search(pattern, text)
+            if match:
+                value = match.group(1).strip()
+                break
+        result[label] = value
     return result
-
 
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
