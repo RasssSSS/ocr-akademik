@@ -205,7 +205,7 @@ def perform_ocr():
         page_results = []
         for number, page_bytes in enumerate(pages, start=1):
             processed = preprocess_image(page_bytes, options)
-            text = ocr_space(processed, "eng" "ind")
+            text = ocr_space(processed, "eng")
             page_results.append({"page": number, "text": clean_ocr_text(text)})
 
         combined = "\n\n".join(
